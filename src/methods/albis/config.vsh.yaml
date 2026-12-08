@@ -1,0 +1,63 @@
+__merge__: ../../api/comp_method.yaml
+
+name: albis
+
+info:
+  label: ALBIS
+  summary: Simulation of multi-resolution and multi-dimensional spatial transcriptomics data.
+  description: |
+    ALBIS builds a 3D spherical tissue with irregular spatial domains, places cells,
+    draws negative-binomial gene expression counts, expands them into individual
+    transcript locations, then slices the tissue and aggregates transcripts into
+    cells, bins or spots.
+
+    ALBIS is a de novo simulator without a fitting step. In this component it is
+    calibrated to the reference dataset: the number of spatial domains, the
+    domain-by-cell-type composition (from `obsm["celltype_proportions"]`), the gene
+    mean distribution, the NB dispersion, the library size and the number of
+    spots and genes are estimated from the reference. The middle slice of the
+    sphere is captured with Visium-like spots. Simulated genes are named after the
+    reference genes with the same mean-expression rank. The `base` argument has no
+    effect: ALBIS always simulates the whole tissue in one pass.
+  reference: "10.64898/2026.10.06.757026"
+  documentation_url: https://github.com/JanMatthias1/sim_app#readme
+  repository_url: https://github.com/JanMatthias1/sim_app
+
+arguments:
+  - name: "--cells_per_spot"
+    type: double
+    default: 10
+    description: Approximate number of cells whose transcripts each spot captures. Sets the cell density of the simulated tissue.
+  - name: "--n_slices"
+    type: integer
+    default: 3
+    description: Number of slices the sphere is cut into. Must be odd; the middle slice is returned.
+  - name: "--spot_spacing_um"
+    type: double
+    default: 100
+    description: Centre-to-centre distance between spots, in microns.
+  - name: "--spot_radius_um"
+    type: double
+    default: 27.5
+    description: Capture radius of each spot, in microns.
+  - name: "--seed"
+    type: integer
+    default: 1
+    description: Random seed.
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    setup:
+      - type: python
+        pypi: albis==0.1.2
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, midcpu]

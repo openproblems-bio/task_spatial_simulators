@@ -1,0 +1,62 @@
+__merge__: ../../api/comp_method.yaml
+
+name: simspace
+
+info:
+  label: SimSpace
+  summary: A comprehensive in-silico spatial omics data simulation framework.
+  description: |
+    SimSpace generates spatial omics data with controllable tissue niches, cell type
+    organisation and molecular profiles. Spatial layouts are sampled from a
+    multi-level Markov random field; in reference-based mode its parameters are
+    fitted with an evolutionary algorithm so that the simulated layout matches the
+    reference's local label entropy and Moran's I. Molecular profiles are then
+    generated with SimSpace's scDesign3 adapter, fitted on the reference counts.
+
+    In this component, spots are treated as SimSpace cells and `spatial_cluster` as
+    the cell type label. The `base` argument has no effect: SimSpace's expression
+    model is defined per label and the layout is simulated in one pass.
+  reference: "10.1101/2025.07.18.665587"
+  documentation_url: https://simspace.readthedocs.io/en/latest/
+  repository_url: https://github.com/TianxiaoNYU/simspace
+
+arguments:
+  - name: "--n_niches"
+    type: integer
+    default: 2
+    description: Number of niches in the fitted spatial model.
+  - name: "--population_size"
+    type: integer
+    default: 20
+    description: Number of candidate parameter sets per generation of the evolutionary spatial fit.
+  - name: "--generations"
+    type: integer
+    default: 10
+    description: Number of generations of the evolutionary spatial fit.
+  - name: "--neighbor_distance"
+    type: integer
+    default: 3
+    description: Lattice radius (Manhattan distance) that defines neighbouring locations in the MRF.
+  - name: "--seed"
+    type: integer
+    default: 1
+    description: Random seed.
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_r:1
+    setup:
+      - type: r
+        github: SONGDONGYUAN1994/scDesign3
+      - type: python
+        pypi: simspace==0.4.2
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, midcpu]
