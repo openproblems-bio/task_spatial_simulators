@@ -28,7 +28,7 @@ cat("Run scFeatures\n")
 scfeatures_result <- scFeatures::scFeatures(
   data = Matrix::t(input_sp$layers[["logcounts"]]),
   sample = rep("sample1", input_sp$n_obs()),
-  spatialCoords = input_sp$obs[, c("row", "col")],
+  spatialCoords = list(input_sp$obs$row, input_sp$obs$col),
   feature_types = c("L_stats", "celltype_interaction", "nn_correlation", "morans_I"),
   type = "spatial_t",
   species = species,

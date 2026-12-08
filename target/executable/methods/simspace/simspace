@@ -452,9 +452,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "simspace==0.4.2"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods simspace"
-LABEL org.opencontainers.image.created="2026-12-08T12:15:48Z"
+LABEL org.opencontainers.image.created="2026-12-08T22:14:33Z"
 LABEL org.opencontainers.image.source="https://github.com/TianxiaoNYU/simspace"
-LABEL org.opencontainers.image.revision="e2d995c29d5fbfa9e59c7c15e23c66da073be88c"
+LABEL org.opencontainers.image.revision="37a969dc1fc27c4575e80b0012287667501ff23e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

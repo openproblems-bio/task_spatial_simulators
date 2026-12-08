@@ -456,9 +456,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_github(c("JSB-UCLA/scDesign2"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component methods scdesign2"
-LABEL org.opencontainers.image.created="2026-12-08T12:15:49Z"
+LABEL org.opencontainers.image.created="2026-12-08T22:14:34Z"
 LABEL org.opencontainers.image.source="https://github.com/JSB-UCLA/scDesign2"
-LABEL org.opencontainers.image.revision="e2d995c29d5fbfa9e59c7c15e23c66da073be88c"
+LABEL org.opencontainers.image.revision="37a969dc1fc27c4575e80b0012287667501ff23e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

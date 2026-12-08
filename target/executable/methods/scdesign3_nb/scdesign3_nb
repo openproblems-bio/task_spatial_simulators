@@ -449,9 +449,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("BiocManager", quietly 
   Rscript -e 'options(warn = 2); if (!requireNamespace("scDesign3", quietly = TRUE)) BiocManager::install("scDesign3")'
 
 LABEL org.opencontainers.image.description="Companion container for running component methods scdesign3_nb"
-LABEL org.opencontainers.image.created="2026-12-08T12:15:48Z"
+LABEL org.opencontainers.image.created="2026-12-08T22:14:32Z"
 LABEL org.opencontainers.image.source="https://github.com/SONGDONGYUAN1994/scDesign3"
-LABEL org.opencontainers.image.revision="e2d995c29d5fbfa9e59c7c15e23c66da073be88c"
+LABEL org.opencontainers.image.revision="37a969dc1fc27c4575e80b0012287667501ff23e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

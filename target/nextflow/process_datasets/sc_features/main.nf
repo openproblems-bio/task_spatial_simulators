@@ -3302,7 +3302,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/process_datasets/sc_features",
     "viash_version" : "0.9.7",
-    "git_commit" : "e2d995c29d5fbfa9e59c7c15e23c66da073be88c",
+    "git_commit" : "37a969dc1fc27c4575e80b0012287667501ff23e",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_simulators"
   },
   "package_config" : {
@@ -3480,7 +3480,7 @@ cat("Run scFeatures\\\\n")
 scfeatures_result <- scFeatures::scFeatures(
   data = Matrix::t(input_sp\\$layers[["logcounts"]]),
   sample = rep("sample1", input_sp\\$n_obs()),
-  spatialCoords = input_sp\\$obs[, c("row", "col")],
+  spatialCoords = list(input_sp\\$obs\\$row, input_sp\\$obs\\$col),
   feature_types = c("L_stats", "celltype_interaction", "nn_correlation", "morans_I"),
   type = "spatial_t",
   species = species,

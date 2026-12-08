@@ -449,9 +449,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("remotes", quietly = TR
   Rscript -e 'options(warn = 2); remotes::install_github(c("SydneyBioX/scFeatures"), repos = "https://cran.rstudio.com")'
 
 LABEL org.opencontainers.image.description="Companion container for running component process_datasets sc_features"
-LABEL org.opencontainers.image.created="2026-12-08T12:15:48Z"
+LABEL org.opencontainers.image.created="2026-12-08T22:14:33Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_spatial_simulators"
-LABEL org.opencontainers.image.revision="e2d995c29d5fbfa9e59c7c15e23c66da073be88c"
+LABEL org.opencontainers.image.revision="37a969dc1fc27c4575e80b0012287667501ff23e"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -1085,7 +1085,7 @@ cat("Run scFeatures\\n")
 scfeatures_result <- scFeatures::scFeatures(
   data = Matrix::t(input_sp\$layers[["logcounts"]]),
   sample = rep("sample1", input_sp\$n_obs()),
-  spatialCoords = input_sp\$obs[, c("row", "col")],
+  spatialCoords = list(input_sp\$obs\$row, input_sp\$obs\$col),
   feature_types = c("L_stats", "celltype_interaction", "nn_correlation", "morans_I"),
   type = "spatial_t",
   species = species,
