@@ -1,8 +1,8 @@
 type: file
-example: "resources_test/datasets/MOBNEW/simulated_dataset.h5ad"
+example: "resources_test/spatialsimbench_mobnew/simulated_dataset_processed.h5ad"
+label: "Solution"
+summary: "The solution for the test data"
 info:
-  label: "Solution"
-  summary: "The solution for the test data"
   slots:
     layers: 
       - type: integer
@@ -17,10 +17,6 @@ info:
       - type: double
         name: row
         description: Row index of the cell in the spatial grid.
-        required: true
-      - type: integer
-        name: spatial_cluster
-        description: Spatial cluster assignment for the cell.
         required: true
     var:
       - type: string

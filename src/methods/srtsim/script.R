@@ -1,9 +1,8 @@
-suppressMessages(library(SingleCellExperiment, quietly = TRUE))
 suppressMessages(library(SRTsim, quietly = TRUE))
 
 ## VIASH START
 par <- list(
-  input = "resources_test/datasets/MOBNEW/dataset_sp.h5ad",
+  input = "resources_test/spatialsimbench_mobnew/MOBNEW.rds",
   output = "simulated_dataset.h5ad",
   base = "domain"
 )
@@ -13,46 +12,40 @@ meta <- list(
 ## VIASH END
 
 cat("Reading input files\n")
-input <- anndata::read_h5ad(par$input)
-
-sce <- SingleCellExperiment(
-  list(counts = Matrix::t(input$layers[["counts"]])),
-  colData = input$obs
-)
-
-real_count <- as.matrix(Matrix::t(input$layers[["counts"]]))
-real_loc <- data.frame(x = adata$obs$row,y = adata$obs$col, region = adata$obs$spatial_cluster)
-  
-simSRT<- createSRT(count_in=real_count,loc_in =real_loc)
+input <- anndataR::read_h5ad(par$input)
 
 cat("SRTsim simulation start\n")
 
-if (base == "domain"){
-    simSRT1 <- srtsim_fit(simSRT,sim_schem="domain")
-  }else if (base == "tissue"){
-    simSRT1 <- srtsim_fit(simSRT,sim_schem="tissue")
-  }else{
-    stop("wrong base parameter")
-  }
+real_count <- Matrix::t(input$layers[["counts"]])
+real_loc <- data.frame(x = input$obs[["row"]], y = input$obs[["col"]], region = input$obs[["spatial_cluster"]])
+rownames(real_loc) <- rownames(input$obs)
+
+simSRT <- createSRT(count_in = real_count, loc_in = real_loc)
+
+if (par$base == "domain") {
+  simSRT1 <- srtsim_fit(simSRT, sim_schem = "domain")
+} else if (par$base == "tissue") {
+  simSRT1 <- srtsim_fit(simSRT, sim_schem = "tissue")
+} else {
+  stop("wrong base parameter")
+}
 
 simSRT1 <- srtsim_count(simSRT1)
 counts_single <- as.matrix(simSRT1@simCounts)
 
-new_obs <- sce_simu$new_covariate
-remap <- c(
-  cell_type = "spatial_cluster",
-  row = "row",
-  col = "col"
+col_data <- data.frame(
+  row = data.frame(simSRT1@simcolData)$x,
+  col = data.frame(simSRT1@simcolData)$y,
+  row.names = rownames(data.frame(simSRT1@simcolData))
 )
-colnames(new_obs) <- remap[colnames(new_obs)]
 
 cat("Generating output\n")
 
-output <- anndata::AnnData(
+output <- anndataR::AnnData(
   layers = list(
-    counts = Matrix::t(simSRT1@simCounts)
+    counts = Matrix::t(counts_single)
   ),
-  obs = new_obs,
+  obs = col_data,
   var = input$var,
   uns = c(
     input$uns,

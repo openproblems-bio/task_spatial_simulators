@@ -1,50 +1,67 @@
-suppressMessages(library(SingleCellExperiment, quietly = TRUE))
-suppressMessages(library(scDesign2, quietly = TRUE))
-
 ## VIASH START
 par <- list(
-  input = "resources_test/datasets/MOBNEW/dataset_sp.h5ad",
+  input = "resources_test/spatialsimbench_mobnew/dataset_sp.h5ad",
   output = "simulated_dataset.h5ad",
   base = "domain"
 )
 meta <- list(
-  name = "scdeisgn2"
+  name = "scdesign2",
+  cpus = 8L
 )
 ## VIASH END
 
 cat("Reading input files\n")
-input <- anndata::read_h5ad(par$input)
+input <- anndataR::read_h5ad(par$input)
 
 if (par$base != "domain") {
   stop("ONLY domain base")
 }
 
 cat("scDesign2 simulation start\n")
+# simulate_count_scDesign2() returns the cells grouped per cell type, so order
+# the spots by spatial cluster first -- otherwise the coordinates we attach
+# below belong to different spots than the counts we attach them to
+ordered_indices <- order(input$obs$spatial_cluster)
+input_ordered <- input[ordered_indices]
 
-traincount <- as.matrix(Matrix::t(input$layers[["counts"]]))
-spatial_cluster <- adata$obs$spatial_cluster
-spatial_cluster <- as.character(spatial_cluster)
-spatial_cluster_sel <- unique(spatial_cluster)
-colnames(traincount) <- spatial_cluster
-spatial_cluster_prop <- table(spatial_cluster)
-copula_result <- fit_model_scDesign2(traincount, spatial_cluster_sel, sim_method = 'copula', ncores = 8)
-  
-sim_count_copula <- simulate_count_scDesign2(copula_result, ncol(traincount),sim_method = 'copula',cell_type_prop = prop.table( spatial_cluster_prop))
+counts <- Matrix::t(input_ordered$layers[["counts"]])
+colnames(counts) <- as.character(input_ordered$obs$spatial_cluster)
 
-new_obs <- sce_simu$new_covariate
-remap <- c(
-  row = "row",
-  col = "col"
+# cell_type_prop is matched to the fitted models by position, so both have to be
+# in the same order -- and that order has to be the one the spots are sorted in,
+# which unique() gives us since the columns are already grouped per cluster
+cell_types <- unique(colnames(counts))
+spatial_cluster_prop <- prop.table(table(colnames(counts))[cell_types])
+
+copula_result <- scDesign2::fit_model_scDesign2(
+  data_mat = counts,
+  cell_type_sel = cell_types,
+  sim_method = "copula",
+  ncores = ifelse(!is.null(meta$cpus), meta$cpus, 8L)
 )
-colnames(new_obs) <- remap[colnames(new_obs)]
+
+sim_out <- scDesign2::simulate_count_scDesign2(
+  copula_result,
+  ncol(counts),
+  sim_method = "copula",
+  cell_type_prop = spatial_cluster_prop
+)
+
+rownames(sim_out) <- input_ordered$var_names
+colnames(sim_out) <- input_ordered$obs_names
+
+# put the spots back in the order they came in. The metrics compare the
+# simulated dataset against the real one spot for spot -- ARI and NMI are
+# invariant to a permutation of the labels, but not of the samples.
+restore_order <- order(ordered_indices)
 
 cat("Generating output\n")
 
-output <- anndata::AnnData(
+output <- anndataR::AnnData(
   layers = list(
-    counts = Matrix::t(sim_count_copula)
+    counts = Matrix::t(sim_out)[restore_order, , drop = FALSE]
   ),
-  obs = new_obs,
+  obs = input$obs[c("row", "col")],
   var = input$var,
   uns = c(
     input$uns,
