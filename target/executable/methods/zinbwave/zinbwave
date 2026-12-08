@@ -453,9 +453,9 @@ RUN Rscript -e 'options(warn = 2); if (!requireNamespace("BiocManager", quietly 
   Rscript -e 'options(warn = 2); if (!requireNamespace("BiocParallel", quietly = TRUE)) BiocManager::install("BiocParallel")'
 
 LABEL org.opencontainers.image.description="Companion container for running component methods zinbwave"
-LABEL org.opencontainers.image.created="2026-08-05T03:44:41Z"
+LABEL org.opencontainers.image.created="2026-12-08T12:15:48Z"
 LABEL org.opencontainers.image.source="https://github.com/drisso/zinbwave"
-LABEL org.opencontainers.image.revision="8a1466a505d6c6aed4cc2b70f078210afb92832c"
+LABEL org.opencontainers.image.revision="e2d995c29d5fbfa9e59c7c15e23c66da073be88c"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

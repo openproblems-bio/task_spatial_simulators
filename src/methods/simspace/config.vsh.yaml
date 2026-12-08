@@ -1,0 +1,45 @@
+__merge__: ../../api/comp_method.yaml
+
+name: simspace
+label: SimSpace
+summary: A comprehensive in-silico spatial omics data simulation framework.
+description: |
+  SimSpace generates spatial omics data with controllable tissue niches, cell type
+  organisation and molecular profiles. Its reference-based pipeline samples a new
+  spatial layout from a Markov random field fitted to the reference, then generates
+  molecular profiles with its scDesign3 adapter, fitted on the reference counts.
+
+  Because the benchmark compares simulated and real spots one-to-one, this component
+  skips the layout step: the molecular-profile model (mean ~ spatial cluster) is
+  fitted on the reference and evaluated at the reference spots. The `base` argument
+  has no effect, because the adapter's model requires at least two clusters.
+references:
+  doi: 10.1101/2025.07.18.665587
+links:
+  documentation: https://simspace.readthedocs.io/en/latest/
+  repository: https://github.com/TianxiaoNYU/simspace
+
+arguments:
+  - name: "--seed"
+    type: integer
+    default: 1
+    description: Random seed.
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_r:1
+    setup:
+      - type: r
+        bioc: scDesign3
+      - type: python
+        pypi: simspace==0.4.2
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [midtime, midmem, midcpu]

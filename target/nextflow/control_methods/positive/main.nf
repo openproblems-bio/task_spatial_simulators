@@ -3395,7 +3395,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/control_methods/positive",
     "viash_version" : "0.9.7",
-    "git_commit" : "8a1466a505d6c6aed4cc2b70f078210afb92832c",
+    "git_commit" : "e2d995c29d5fbfa9e59c7c15e23c66da073be88c",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_simulators"
   },
   "package_config" : {
