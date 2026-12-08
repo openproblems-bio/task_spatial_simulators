@@ -137,7 +137,7 @@ align_spatial_inputs <- function(data, coords, spot_probability, label) {
   list(
     data = data,
     sample = rep("sample1", ncol(data)),
-    spatialCoords = coords,
+    spatialCoords = list(coords$row, coords$col),
     spotProbability = t(spot_probability)
   )
 }
