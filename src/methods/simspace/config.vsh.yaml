@@ -1,42 +1,25 @@
 __merge__: ../../api/comp_method.yaml
 
 name: simspace
+label: SimSpace
+summary: A comprehensive in-silico spatial omics data simulation framework.
+description: |
+  SimSpace generates spatial omics data with controllable tissue niches, cell type
+  organisation and molecular profiles. Its reference-based pipeline samples a new
+  spatial layout from a Markov random field fitted to the reference, then generates
+  molecular profiles with its scDesign3 adapter, fitted on the reference counts.
 
-info:
-  label: SimSpace
-  summary: A comprehensive in-silico spatial omics data simulation framework.
-  description: |
-    SimSpace generates spatial omics data with controllable tissue niches, cell type
-    organisation and molecular profiles. Spatial layouts are sampled from a
-    multi-level Markov random field; in reference-based mode its parameters are
-    fitted with an evolutionary algorithm so that the simulated layout matches the
-    reference's local label entropy and Moran's I. Molecular profiles are then
-    generated with SimSpace's scDesign3 adapter, fitted on the reference counts.
-
-    In this component, spots are treated as SimSpace cells and `spatial_cluster` as
-    the cell type label. The `base` argument has no effect: SimSpace's expression
-    model is defined per label and the layout is simulated in one pass.
-  reference: "10.1101/2025.07.18.665587"
-  documentation_url: https://simspace.readthedocs.io/en/latest/
-  repository_url: https://github.com/TianxiaoNYU/simspace
+  Because the benchmark compares simulated and real spots one-to-one, this component
+  skips the layout step: the molecular-profile model (mean ~ spatial cluster) is
+  fitted on the reference and evaluated at the reference spots. The `base` argument
+  has no effect, because the adapter's model requires at least two clusters.
+references:
+  doi: 10.1101/2025.07.18.665587
+links:
+  documentation: https://simspace.readthedocs.io/en/latest/
+  repository: https://github.com/TianxiaoNYU/simspace
 
 arguments:
-  - name: "--n_niches"
-    type: integer
-    default: 2
-    description: Number of niches in the fitted spatial model.
-  - name: "--population_size"
-    type: integer
-    default: 20
-    description: Number of candidate parameter sets per generation of the evolutionary spatial fit.
-  - name: "--generations"
-    type: integer
-    default: 10
-    description: Number of generations of the evolutionary spatial fit.
-  - name: "--neighbor_distance"
-    type: integer
-    default: 3
-    description: Lattice radius (Manhattan distance) that defines neighbouring locations in the MRF.
   - name: "--seed"
     type: integer
     default: 1
@@ -51,7 +34,7 @@ engines:
     image: openproblems/base_r:1
     setup:
       - type: r
-        github: SONGDONGYUAN1994/scDesign3
+        bioc: scDesign3
       - type: python
         pypi: simspace==0.4.2
 

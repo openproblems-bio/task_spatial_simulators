@@ -4,12 +4,15 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
+from scipy.optimize import linear_sum_assignment
+from scipy.spatial import ConvexHull
+from scipy.spatial.distance import cdist
 import albis as ab
 from albis.simulation_sphere import make_marker_and_noise_genes
 
 ## VIASH START
 par = {
-    "input": "resources_test/datasets/MOBNEW/dataset_sp.h5ad",
+    "input": "resources_test/spatialsimbench_mobnew/dataset_sp.h5ad",
     "output": "simulated_dataset.h5ad",
     "base": "domain",
     "cells_per_spot": 10.0,
@@ -33,6 +36,11 @@ meta = {"name": "albis"}
 #   - gene mean distribution      <- log-normal fit to reference gene means
 #   - NB dispersion (theta)       <- method-of-moments fit to reference counts
 #   - library size                <- pilot run, then rescale baseline expression
+# The benchmark compares simulated and real spots one-to-one, so each reference
+# spot is paired with its own simulated spot (one-to-one assignment): a
+# simulated spot from the domain mapped to the spot's cluster where possible,
+# and among those the nearest one after aligning the two tissues. The output
+# carries the reference spots' names, order and coordinates.
 # `base` is accepted for API compatibility: ALBIS always simulates the whole
 # tissue in one pass, so `domain` and `tissue` give the same simulation.
 
@@ -109,10 +117,11 @@ while True:
     marker_genes_per_type += 1
 
 # tissue size: the middle slice is a disc of radius ~R, which should hold at
-# least n_spots_ref spots on the hexagonal lattice (10% margin for the edge)
+# least n_spots_ref spots on the hexagonal lattice (30% margin, so that each
+# domain has enough candidates for the pairing below)
 spacing = par["spot_spacing_um"]
 hex_area = spacing**2 * np.sqrt(3) / 2
-sphere_R = 1.1 * np.sqrt(n_spots_ref * hex_area / np.pi)
+sphere_R = 1.3 * np.sqrt(n_spots_ref * hex_area / np.pi)
 sphere_R = max(sphere_R, 2 * spacing)
 n_slices = par["n_slices"]
 if n_slices % 2 == 0:
@@ -156,11 +165,30 @@ def run_albis(log_mu, domain_type_mix):
     return spots
 
 
-def select_central_spots(spots, n):
-    # keep the n spots closest to the slice centre: a compact tissue section
-    xy = np.asarray(spots.obsm["spatial"])
-    dist = np.linalg.norm(xy - xy.mean(axis=0), axis=1)
-    return spots[np.sort(np.argsort(dist)[:n])].copy()
+def normalise_xy(xy):
+    # centre on the centroid and scale to unit tissue area
+    xy = np.asarray(xy, dtype=float)
+    xy = xy - xy.mean(axis=0)
+    return xy / np.sqrt(ConvexHull(xy).volume)  # in 2D, volume is the area
+
+
+ref_xy = normalise_xy(input.obs[["col", "row"]].to_numpy())
+ref_cluster = np.searchsorted(cluster_labels, clusters)  # index into cluster_labels
+
+
+def pair_spots(spots, albis_to_ref):
+    """For each reference spot, the index of its simulated spot."""
+    sim_xy = normalise_xy(spots.obsm["spatial"])
+    sim_dom = spots.obs["domain_true"].str.slice(1).astype(int).to_numpy()
+    sim_cluster = albis_to_ref[sim_dom]
+    # a cluster mismatch costs far more than any distance within the tissue
+    mismatch = ref_cluster[:, None] != sim_cluster[None, :]
+    cost = cdist(ref_xy, sim_xy) + 100.0 * mismatch
+    ref_idx, sim_idx = linear_sum_assignment(cost)
+    paired = np.empty(n_spots_ref, dtype=int)
+    paired[ref_idx] = sim_idx
+    n_mismatch = int(mismatch[ref_idx, sim_idx].sum())
+    return paired, n_mismatch
 
 
 print("ALBIS pilot run (library size calibration)", flush=True)
@@ -172,9 +200,6 @@ if pilot.n_obs < n_spots_ref:
     raise RuntimeError(
         f"ALBIS produced {pilot.n_obs} spots, fewer than the {n_spots_ref} in the reference"
     )
-pilot = select_central_spots(pilot, n_spots_ref)
-pilot_lib = float(np.asarray(pilot.X.sum(axis=1)).mean())
-log_mu = pilot_log_mu + np.log(target_lib / pilot_lib)
 
 # match ALBIS domains to reference clusters by size rank
 dom_ids = pilot.obs["domain_true"].str.slice(1).astype(int).to_numpy()
@@ -185,16 +210,26 @@ albis_to_ref = np.empty(n_domains, dtype=int)  # ALBIS domain -> reference clust
 albis_to_ref[sim_order] = ref_order
 domain_type_mix = mix_ref[albis_to_ref]
 
+# library size of the spots that will be paired with the reference
+pilot_paired, _ = pair_spots(pilot, albis_to_ref)
+pilot_lib = float(np.asarray(pilot.X[pilot_paired].sum(axis=1)).mean())
+log_mu = pilot_log_mu + np.log(target_lib / pilot_lib)
+
 print("ALBIS simulation start", flush=True)
 spots = run_albis(log_mu, domain_type_mix)
 if spots.n_obs < n_spots_ref:
     raise RuntimeError(
         f"ALBIS produced {spots.n_obs} spots, fewer than the {n_spots_ref} in the reference"
     )
-spots = select_central_spots(spots, n_spots_ref)
+paired, n_mismatch = pair_spots(spots, albis_to_ref)
+print(
+    f"  paired {n_spots_ref} reference spots, {n_mismatch} with a simulated spot "
+    "from another cluster",
+    flush=True,
+)
 
 print("Generating output", flush=True)
-X = sp.csr_matrix(spots.X).astype(np.int32)
+X = sp.csr_matrix(spots.X[paired]).astype(np.int32)
 
 # genes: drop surplus simulated genes at random, then give each simulated gene
 # the name of the reference gene with the same mean-expression rank
@@ -206,25 +241,16 @@ gene_order = np.empty(n_genes_ref, dtype=int)  # reference gene j <- simulated c
 gene_order[ref_rank] = sim_rank
 X = X[:, gene_order]
 
-# spot coordinates in units of the spot spacing, aligned to the reference grid
-xy = np.asarray(spots.obsm["spatial"], dtype=float) / spacing
-xy = xy - xy.min(axis=0)
-row = xy[:, 1] + float(input.obs["row"].min())
-col = xy[:, 0] + float(input.obs["col"].min())
-
-dom_ids = spots.obs["domain_true"].str.slice(1).astype(int).to_numpy()
-spatial_cluster = cluster_labels[albis_to_ref[dom_ids]].astype(int)
-
-obs = pd.DataFrame(
-    {"row": row, "col": col, "spatial_cluster": spatial_cluster},
-    index=[f"spot{i + 1}" for i in range(X.shape[0])],
-)
-
 output = ad.AnnData(
     layers={"counts": X},
-    obs=obs,
+    obs=input.obs[["row", "col"]].copy(),
     var=input.var.copy(),
-    uns={**input.uns, "method_id": meta["name"]},
+    # dataset metadata only: the precomputed spatial statistics in input.uns are
+    # recomputed by the metrics, and have keys anndata cannot write from Python
+    uns={
+        **{k: v for k, v in input.uns.items() if k.startswith("dataset_")},
+        "method_id": meta["name"],
+    },
 )
 
 print("Write output files", flush=True)
